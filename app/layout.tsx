@@ -25,9 +25,11 @@ export default function RootLayout({
   return (
     <html lang="en">
       <body
-        className={`${geistSans.variable} ${geistMono.variable} antialiased`}
-      >
-        {children}
+        className={`${geistSans.variable} ${geistMono.variable} antialiased`}  >
+
+      <h1>Navbar</h1>
+       <div className="h-[calc(100vh-5rem)] container mx-auto px-10" >{children}</div> 
+        
       </body>
     </html>
   );
