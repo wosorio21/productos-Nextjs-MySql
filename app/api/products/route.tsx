@@ -1,8 +1,12 @@
 import { NextResponse } from "next/server";
 import { conn } from "@/app/libs/db";
-import { writeFile } from "fs/promises";
-import path from "path"; 
+import { unlink } from "fs/promises";
+import cloudinary from "@/app/libs/cloudinary";
+import processImage from "@/app/libs/processImage";
 
+////////////////////////////////////////////////////////////////
+//O B T I E N E    T O D O S     L O S      R E G I S T R O S
+////////////////////////////////////////////////////////////////
 export async function GET() {
 
    try {
@@ -19,6 +23,9 @@ export async function GET() {
    }
 }
 
+/////////////////////////////////////////////////
+// N U E V O    R E G I S T R O
+/////////////////////////////////////////////////
 export async function POST(request) {
   try {
     const data = await request.formData();
@@ -29,6 +36,13 @@ export async function POST(request) {
     const descripcion = data.get('descripcion');
     const price = data.get('price');
 
+     if (!name || name.trim().length === 0) {
+      return NextResponse.json(
+        { message: "El nombre del producto es obligatorio." },
+        { status: 400 }
+      );
+    }
+    
     if (!image) {
       return NextResponse.json({ message: "imagen requerida 2" }, { status: 400 });
     }
@@ -41,17 +55,26 @@ export async function POST(request) {
       );
     }
 
-    const bytes = await image.arrayBuffer()
-    const buffer = Buffer.from(bytes)
+    const filePath = await processImage(image) 
 
-    const filePath = path.join( process.cwd(), 'public' , image.name) 
-    await writeFile(filePath, buffer) 
+    // guarda la imagen a cloudinary - hace Upload 
+     const uploadResult = await cloudinary.uploader.upload(filePath) 
+       .catch((error) => {
+           console.log(error);
+       });
+  
+    console.log(uploadResult);
+
+    if (uploadResult) {
+      await unlink(filePath)
+    }
 
     // 2. Insertamos usando las variables
     const result = await conn.query("INSERT INTO PRODUCT SET ?", {
       name: name,
       descripcion: descripcion,
-      price: price
+      price: price,
+      image: uploadResult.secure_url, 
     });
 
     console.log(result);
